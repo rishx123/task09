@@ -3,7 +3,6 @@ resource "azurerm_subnet" "fw_subnet" {
   resource_group_name  = var.rg_name
   virtual_network_name = var.vnet_name
 
-  # using function
   address_prefixes = [cidrsubnet("10.0.0.0/16", 8, 1)]
 }
 
@@ -28,7 +27,7 @@ resource "azurerm_firewall" "fw" {
   sku_tier = "Standard"
 
   ip_configuration {
-    name                 = "fw-config"
+    name                 = format("%s-fw-config", var.prefix)
     subnet_id            = azurerm_subnet.fw_subnet.id
     public_ip_address_id = azurerm_public_ip.fw_pip.id
   }
@@ -41,7 +40,7 @@ resource "azurerm_route_table" "rt" {
 }
 
 resource "azurerm_route" "default_route" {
-  name                   = "default-route"
+  name                   = format("%s-default-route", var.prefix)
   resource_group_name    = var.rg_name
   route_table_name       = azurerm_route_table.rt.name
   address_prefix         = "0.0.0.0/0"
@@ -61,14 +60,14 @@ resource "azurerm_subnet_route_table_association" "assoc" {
 }
 
 resource "azurerm_firewall_application_rule_collection" "app_rule" {
-  name                = "app-rule"
+  name                = format("%s-app-rule", var.prefix)
   azure_firewall_name = azurerm_firewall.fw.name
   resource_group_name = var.rg_name
   priority            = 100
   action              = "Allow"
 
   rule {
-    name             = "web-rule"
+    name             = format("%s-web-rule", var.prefix)
     source_addresses = ["*"]
     target_fqdns     = ["*"]
 
@@ -83,7 +82,7 @@ resource "azurerm_firewall_application_rule_collection" "app_rule" {
 }
 
 resource "azurerm_firewall_network_rule_collection" "net_rule" {
-  name                = "net-rule"
+  name                = format("%s-net-rule", var.prefix)
   azure_firewall_name = azurerm_firewall.fw.name
   resource_group_name = var.rg_name
   priority            = 200
@@ -92,7 +91,7 @@ resource "azurerm_firewall_network_rule_collection" "net_rule" {
   dynamic "rule" {
     for_each = local.network_rules
     content {
-      name                  = rule.key
+      name                  = format("%s-%s", var.prefix, rule.key)
       source_addresses      = rule.value.source
       destination_addresses = ["*"]
       destination_ports     = ["*"]
@@ -102,14 +101,14 @@ resource "azurerm_firewall_network_rule_collection" "net_rule" {
 }
 
 resource "azurerm_firewall_nat_rule_collection" "nat_rule" {
-  name                = "nat-rule"
+  name                = format("%s-nat-rule", var.prefix)
   azure_firewall_name = azurerm_firewall.fw.name
   resource_group_name = var.rg_name
   priority            = 300
   action              = "Dnat"
 
   rule {
-    name                  = "nginx-dnat"
+    name                  = format("%s-nginx-dnat", var.prefix)
     source_addresses      = ["*"]
     destination_ports     = ["80"]
     destination_addresses = [azurerm_public_ip.fw_pip.ip_address]
