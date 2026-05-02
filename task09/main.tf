@@ -10,10 +10,10 @@ data "azurerm_virtual_network" "vnet" {
 module "afw" {
   source = "./modules/afw"
 
-  rg_name       = var.rg_name
-  location      = var.location
-  vnet_name     = var.vnet_name
-  aks_subnet    = var.aks_subnet_name
-  lb_ip         = var.aks_loadbalancer_ip
-  prefix        = local.prefix
+  rg_name    = var.rg_name
+  location   = var.location
+  vnet_name  = var.vnet_name
+  aks_subnet = var.aks_subnet_name
+  lb_ip      = var.aks_loadbalancer_ip
+  prefix     = local.prefix
 }

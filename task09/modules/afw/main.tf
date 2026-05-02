@@ -2,11 +2,13 @@ resource "azurerm_subnet" "fw_subnet" {
   name                 = local.fw_subnet_name
   resource_group_name  = var.rg_name
   virtual_network_name = var.vnet_name
-  address_prefixes     = ["10.0.1.0/24"]
+
+  # using function
+  address_prefixes = [cidrsubnet("10.0.0.0/16", 8, 1)]
 }
 
 resource "azurerm_public_ip" "fw_pip" {
-  name                = "${var.prefix}-pip"
+  name                = format("%s-pip", var.prefix)
   location            = var.location
   resource_group_name = var.rg_name
   allocation_method   = "Static"
@@ -18,7 +20,7 @@ resource "azurerm_public_ip" "fw_pip" {
 }
 
 resource "azurerm_firewall" "fw" {
-  name                = "${var.prefix}-afw"
+  name                = format("%s-afw", var.prefix)
   location            = var.location
   resource_group_name = var.rg_name
 
@@ -33,7 +35,7 @@ resource "azurerm_firewall" "fw" {
 }
 
 resource "azurerm_route_table" "rt" {
-  name                = "${var.prefix}-rt"
+  name                = format("%s-rt", var.prefix)
   location            = var.location
   resource_group_name = var.rg_name
 }
@@ -66,20 +68,16 @@ resource "azurerm_firewall_application_rule_collection" "app_rule" {
   action              = "Allow"
 
   rule {
-    name = "allow-web"
-
+    name             = "web-rule"
     source_addresses = ["*"]
+    target_fqdns     = ["*"]
 
-    target_fqdns = ["*"]
-
-    protocol {
-      port = 80
-      type = "Http"
-    }
-
-    protocol {
-      port = 443
-      type = "Https"
+    dynamic "protocol" {
+      for_each = local.app_protocols
+      content {
+        port = protocol.value.port
+        type = protocol.value.type
+      }
     }
   }
 }
@@ -91,13 +89,15 @@ resource "azurerm_firewall_network_rule_collection" "net_rule" {
   priority            = 200
   action              = "Allow"
 
-  rule {
-    name = "allow-all-outbound"
-
-    source_addresses      = ["10.0.0.0/16"]
-    destination_addresses = ["*"]
-    destination_ports     = ["*"]
-    protocols             = ["TCP", "UDP"]
+  dynamic "rule" {
+    for_each = local.network_rules
+    content {
+      name                  = rule.key
+      source_addresses      = rule.value.source
+      destination_addresses = ["*"]
+      destination_ports     = ["*"]
+      protocols             = ["TCP", "UDP"]
+    }
   }
 }
 
@@ -109,18 +109,12 @@ resource "azurerm_firewall_nat_rule_collection" "nat_rule" {
   action              = "Dnat"
 
   rule {
-    name = "nginx-dnat"
-
-    source_addresses = ["*"]
-    destination_ports = ["80"]
-
-    destination_addresses = [
-      azurerm_public_ip.fw_pip.ip_address
-    ]
-
-    translated_address = var.lb_ip
-    translated_port    = "80"
-
-    protocols = ["TCP"]
+    name                  = "nginx-dnat"
+    source_addresses      = ["*"]
+    destination_ports     = ["80"]
+    destination_addresses = [azurerm_public_ip.fw_pip.ip_address]
+    translated_address    = var.lb_ip
+    translated_port       = "80"
+    protocols             = ["TCP"]
   }
 }

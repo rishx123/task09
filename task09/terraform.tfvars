@@ -1,1 +1,5 @@
+location = "East US"
+rg_name  = "cmtr-lye32no2-mod9-rg"
+vnet_name = "cmtr-lye32no2-mod9-vnet"
+aks_subnet_name = "aks-snet"
 aks_loadbalancer_ip = "20.231.240.251"

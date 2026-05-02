@@ -1,19 +1,24 @@
 variable "location" {
-  default = "East US"
+  type        = string
+  description = "Azure region"
 }
 
 variable "rg_name" {
-  default = "cmtr-lye32no2-mod9-rg"
+  type        = string
+  description = "Resource group name"
 }
 
 variable "vnet_name" {
-  default = "cmtr-lye32no2-mod9-vnet"
+  type        = string
+  description = "Virtual network name"
 }
 
 variable "aks_subnet_name" {
-  default = "aks-snet"
+  type        = string
+  description = "AKS subnet name"
 }
 
 variable "aks_loadbalancer_ip" {
+  type        = string
   description = "AKS LoadBalancer Public IP"
 }
