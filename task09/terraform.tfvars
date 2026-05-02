@@ -1,0 +1,1 @@
+aks_loadbalancer_ip = "20.231.240.251"
