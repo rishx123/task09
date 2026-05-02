@@ -1,29 +1,46 @@
-variable "rg_name" {
+# Existing variables for resource naming and configuration
+variable "name_prefix" {
+  description = "Prefix for naming resources"
   type        = string
-  description = "Resource group name"
 }
 
-variable "location" {
+variable "rg_name" {
+  description = "Name of the resource group"
   type        = string
-  description = "Azure region"
+}
+
+variable "rg_location" {
+  description = "Location of the resource group"
+  type        = string
 }
 
 variable "vnet_name" {
+  description = "Name of the virtual network"
   type        = string
-  description = "VNet name"
 }
 
-variable "aks_subnet" {
+# Variables for Azure Firewall configuration
+variable "afw_sku_tier" {
+  description = "SKU tier for Azure Firewall (e.g., Standard)"
   type        = string
-  description = "AKS subnet name"
+  default     = "Standard"
 }
 
-variable "lb_ip" {
+variable "aks_subnet_id" {
+  description = "ID of the existing AKS subnet to associate with the route table"
   type        = string
-  description = "AKS LoadBalancer IP"
 }
 
-variable "prefix" {
+
+variable "application_rules_protocol" {
+  description = "Protocol for the application rule (e.g., Http, Https)"
+  type = list(object({
+    protocol_type = string
+    port          = number
+  }))
+}
+
+variable "aks_lb_ip_address" {
+  description = "IP address of the AKS load balancer to allow in firewall rules"
   type        = string
-  description = "Naming prefix"
 }
